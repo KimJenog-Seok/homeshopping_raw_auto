@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install openai gspread google-auth google-auth-oauthlib
+          pip install openai gspread google-auth google-auth-oauthlib pandas
 
       - name: Run step2_classify.py
         uses: nick-fields/retry@v3
