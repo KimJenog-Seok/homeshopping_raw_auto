@@ -94,6 +94,18 @@ def main():
 
     gc = gs_client_from_env()
     sh = gc.open_by_url(SPREADSHEET_URL)
+
+    # =========================================================
+    # 💡 이미 Step 3까지 완료된 날짜 시트가 존재하면 스킵 (토큰 낭비 방지)
+    # =========================================================
+    KST = timezone(timedelta(hours=9))
+    target_sheet_name = (datetime.now(KST) - timedelta(days=1)).strftime("%y/%m/%d")
+    existing_sheets = [w.title for w in sh.worksheets()]
+    if target_sheet_name in existing_sheets:
+        print(f"⏭️ 이미 완료된 날짜 시트({target_sheet_name})가 존재하므로 API 호출 없이 종료합니다.")
+        sys.exit(0)
+    # =========================================================
+
     ws = sh.worksheet(WORKSHEET_NAME)
     
     rows = ws.get_all_values()
@@ -133,20 +145,10 @@ def main():
     # 💡 RateLimit 초과를 막기 위해 워커 수를 5에서 2로 조정
     with ThreadPoolExecutor(max_workers=2) as executor:
         for idx, row in enumerate(data):
-            # 💡 S열(인덱스 18)에 이미 분류 결과가 있으면 API 호출 스킵
-            existing_val = row[18].strip() if len(row) > 18 else ""
-            if existing_val:
-                results[idx] = existing_val
-                continue
-
             title = row[2] if len(row) > 2 else ""
             base = row[3] if len(row) > 3 else ""
             
             tasks.append((idx, executor.submit(classify_one_row, client, title, base, full_prompt)))
-
-        if not tasks:
-            print("⏭️ 모든 행의 S열에 이미 분류 결과가 존재하여 API 호출을 스킵하고 종료합니다.")
-            return
 
         for idx, future in tasks:
             results[idx] = future.result()
