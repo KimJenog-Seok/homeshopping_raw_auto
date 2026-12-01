@@ -25,11 +25,11 @@ SYSTEM_PROMPT = """
 1. 제공된 [지식 정보]의 '충돌키워드_우선분류표'와 '정제_NEW_키워드'를 가장 최우선으로 검토합니다.
 2. 만약 해당 상품이 공용의류/레포츠의류 등 충돌 키워드를 포함하고 있다면, 반드시 우선분류표의 기준을 따릅니다.
 3. 다음 특정 브랜드가 포함된 경우 강제로 카테고리를 부여합니다:
-   - 코지마 = 리빙
-   - 헤스티지 = 공용의류
-   - 비버리힐즈폴로클럽 = 레포츠의류
-   - 보람피플 = 렌탈서비스
-   - 레드닥터_의료기기 = 패션잡화
+  - 코지마 = 리빙
+  - 헤스티지 = 공용의류
+  - 비버리힐즈폴로클럽 = 레포츠의류
+  - 보람피플 = 렌탈서비스
+  - 레드닥터_의료기기 = 패션잡화
 4. 지식 정보에 명시된 규칙이 없다면, 상품의 기능과 용도를 파악하여 14개 중 가장 적합한 카테고리를 하나 선택합니다.
 
 ### 💬 출력 형식
@@ -133,10 +133,20 @@ def main():
     # 💡 RateLimit 초과를 막기 위해 워커 수를 5에서 2로 조정
     with ThreadPoolExecutor(max_workers=2) as executor:
         for idx, row in enumerate(data):
+            # 💡 S열(인덱스 18)에 이미 분류 결과가 있으면 API 호출 스킵
+            existing_val = row[18].strip() if len(row) > 18 else ""
+            if existing_val:
+                results[idx] = existing_val
+                continue
+
             title = row[2] if len(row) > 2 else ""
             base = row[3] if len(row) > 3 else ""
             
             tasks.append((idx, executor.submit(classify_one_row, client, title, base, full_prompt)))
+
+        if not tasks:
+            print("⏭️ 모든 행의 S열에 이미 분류 결과가 존재하여 API 호출을 스킵하고 종료합니다.")
+            return
 
         for idx, future in tasks:
             results[idx] = future.result()
