@@ -1,9 +1,6 @@
 name: Step 4 Update Master DB (KST)
 
 on:
-  schedule:
-    # 매일 04:41
-    - cron: "41 19 * * *"
   workflow_dispatch:
 
 jobs:
