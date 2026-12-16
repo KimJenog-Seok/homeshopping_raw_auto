@@ -1,9 +1,6 @@
 name: Step 1 Crawl Daily (KST)
 
 on:
-  schedule:
-    # 최종: 03:11 KST
-    - cron: "11 18 * * *"
   workflow_dispatch:
 
 jobs:
